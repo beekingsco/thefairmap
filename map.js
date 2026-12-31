@@ -522,6 +522,51 @@ function loadImageByUrl(url) {
   });
 }
 
+const BUILDING_LABELS = [
+  {
+    id: 'how-cute-is-that',
+    name: 'How Cute Is That',
+    lng: -95.86167,
+    lat: 32.56310
+  }
+];
+
+function syncBuildingLabelMarkers() {
+  if (!map) return;
+  const show = appState.activeMapStyle !== 'satellite' && map.getZoom() >= 16.6;
+  const zoom = map.getZoom();
+  const size = Math.max(10, Math.min(15, 10 + (zoom - 16.6) * 1.7));
+  for (const marker of appState.buildingLabelMarkers || []) {
+    const el = marker.getElement();
+    el.hidden = !show;
+    el.style.fontSize = `${size.toFixed(1)}px`;
+  }
+}
+
+function addBuildingLabelLayers() {
+  if (!map) return;
+  if (!appState.buildingLabelMarkers) {
+    appState.buildingLabelMarkers = BUILDING_LABELS.map((label) => {
+      const el = document.createElement('div');
+      el.className = 'building-space-label';
+      el.textContent = label.name;
+      el.dataset.buildingLabel = label.id;
+      el.setAttribute('aria-hidden', 'true');
+      const marker = new maplibregl.Marker({
+        element: el,
+        anchor: 'center',
+        pitchAlignment: 'viewport',
+        rotationAlignment: 'viewport'
+      }).setLngLat([label.lng, label.lat]).addTo(map);
+      marker.getElement().style.pointerEvents = 'none';
+      return marker;
+    });
+    map.on('zoom', syncBuildingLabelMarkers);
+    map.on('zoomend', syncBuildingLabelMarkers);
+  }
+  syncBuildingLabelMarkers();
+}
+
 function addVenueOverlay() {
   // Only add venue overlay when in venue map mode (not satellite)
   if (appState.activeMapStyle === 'satellite') return;
@@ -548,6 +593,7 @@ function buildLayers() {
   if (map.getSource(SOURCE_ID)) return;
 
   addVenueOverlay();
+  addBuildingLabelLayers();
 
   map.addSource(SOURCE_ID, {
     type: 'geojson',

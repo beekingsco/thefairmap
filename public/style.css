@@ -334,6 +334,8 @@ body {
 .overview-list {
   padding: 0 10px 10px;
   overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 .overview-list.is-collapsed {
@@ -1586,11 +1588,11 @@ body {
   #mobile-sheet-collapse {
     display: none;
     position: absolute;
-    top: 6px;
+    top: 2px;
     left: 50%;
     transform: translateX(-50%);
-    width: 36px;
-    height: 28px;
+    width: 88px;
+    height: 40px;
     border: 0;
     border-radius: 14px;
     border-radius: 999px;
@@ -1600,6 +1602,7 @@ body {
     font-weight: 700;
     z-index: 9;
     cursor: pointer;
+    touch-action: none;
   }
 
   #app.mobile-sidebar-open #mobile-sheet-collapse {
@@ -1646,10 +1649,11 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 40px;
+    width: 96px;
+    height: 44px;
     position: absolute;
     cursor: pointer;
-    top: 6px;
+    top: 2px;
     left: 50%;
     transform: translateX(-50%);
     z-index: 4;
@@ -1670,7 +1674,19 @@ body {
   }
 
   .overview-list {
+    flex: 1 1 auto;
+    min-height: 0;
     padding-bottom: 56px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+
+  #sidebar-filters-btn,
+  #overview-toggle,
+  #mobile-peek-bar {
+    touch-action: none;
   }
 
   #detail-panel {
@@ -3826,6 +3842,32 @@ body.coupon-detail-open {
 .guest-profile-skip{height:38px;border:0;background:transparent;color:#66745f;font-weight:800;cursor:pointer}
 body.guest-profile-open{overflow:hidden}
 
+
+.building-space-label {
+  pointer-events: none;
+  max-width: 92px;
+  padding: 1px 3px;
+  color: #fff;
+  font-family: "Trebuchet MS", "Arial Narrow", Arial, sans-serif;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: 0.01em;
+  text-align: center;
+  text-shadow:
+    0 0 2px rgba(92, 18, 52, 0.95),
+    0 1px 2px rgba(40, 8, 22, 0.7),
+    1px 0 2px rgba(92, 18, 52, 0.85),
+    -1px 0 2px rgba(92, 18, 52, 0.85);
+  white-space: normal;
+}
+
+.building-space-label[hidden] {
+  display: none !important;
+}
+
+.maplibregl-marker:has(.building-space-label) {
+  pointer-events: none;
+}
 
 /* Let mobile guests drag/pan the map with one finger instead of requiring the browser's two-finger gesture. */
 #map,

@@ -1919,6 +1919,53 @@ function findFirstSymbolLayer() {
   return undefined; // fallback: add on top
 }
 
+// Extra shopper labels for pavilion spaces that occupy a whole raster-tile
+// building section. Add more entries here when another vendor takes a space.
+const BUILDING_LABELS = [
+  {
+    id: 'how-cute-is-that',
+    name: 'How Cute Is That',
+    lng: -95.86167,
+    lat: 32.56310
+  }
+];
+
+function syncBuildingLabelMarkers() {
+  if (!map) return;
+  const show = appState.activeMapStyle !== 'satellite' && map.getZoom() >= 16.6;
+  const zoom = map.getZoom();
+  const size = Math.max(10, Math.min(15, 10 + (zoom - 16.6) * 1.7));
+  for (const marker of appState.buildingLabelMarkers || []) {
+    const el = marker.getElement();
+    el.hidden = !show;
+    el.style.fontSize = `${size.toFixed(1)}px`;
+  }
+}
+
+function addBuildingLabelLayers() {
+  if (!map) return;
+  if (!appState.buildingLabelMarkers) {
+    appState.buildingLabelMarkers = BUILDING_LABELS.map((label) => {
+      const el = document.createElement('div');
+      el.className = 'building-space-label';
+      el.textContent = label.name;
+      el.dataset.buildingLabel = label.id;
+      el.setAttribute('aria-hidden', 'true');
+      const marker = new maplibregl.Marker({
+        element: el,
+        anchor: 'center',
+        pitchAlignment: 'viewport',
+        rotationAlignment: 'viewport'
+      }).setLngLat([label.lng, label.lat]).addTo(map);
+      marker.getElement().style.pointerEvents = 'none';
+      return marker;
+    });
+    map.on('zoom', syncBuildingLabelMarkers);
+    map.on('zoomend', syncBuildingLabelMarkers);
+  }
+  syncBuildingLabelMarkers();
+}
+
 function addVenueOverlay() {
   // Only add venue overlay when in venue map mode (not satellite)
   if (appState.activeMapStyle === 'satellite') return;
@@ -1974,6 +2021,7 @@ function buildLayers() {
   if (map.getSource(SOURCE_ID)) return;
 
   addVenueOverlay();
+  addBuildingLabelLayers();
 
   map.addSource(SOURCE_ID, {
     type: 'geojson',
@@ -2936,13 +2984,6 @@ function bindMobileGestures() {
   const canDragPointer = (event) => event.isPrimary && event.button === 0;
   const getSidebarClosedOffset = () => Math.max(sidebar.getBoundingClientRect().height - SIDEBAR_PEEK_HEIGHT, 0);
   const isInteractiveTarget = (node) => Boolean(node?.closest('button, a, input, textarea, select, label'));
-  const canStartSidebarDrag = (event) => {
-    const rect = sidebar.getBoundingClientRect();
-    const visibleBottom = Math.min(rect.bottom, window.innerHeight);
-    if (event.clientY < rect.top || event.clientY > visibleBottom) return false;
-    if (isInteractiveTarget(event.target)) return false;
-    return event.clientY <= rect.top + 220;
-  };
   const canStartDetailDrag = (event) => {
     const rect = detailPanel.getBoundingClientRect();
     if (event.clientY < rect.top || event.clientY > rect.bottom) return false;
@@ -3067,6 +3108,18 @@ function bindMobileGestures() {
     });
   }
 
+  bindSidebarSheetGesture({
+    sidebar,
+    isMobile,
+    getSidebarClosedOffset,
+    applySnapTransition,
+    closeEasing: CLOSE_SNAP_EASING,
+    openEasing: OPEN_SNAP_EASING,
+    closeVelocity: CLOSE_VELOCITY_THRESHOLD,
+    closeDragRatio: CLOSE_DRAG_THRESHOLD_PANEL,
+    openDragRatio: OPEN_DRAG_THRESHOLD_VIEWPORT
+  });
+
   bindSheetDrag({
     panel: detailPanel,
     target: detailPanel,
@@ -3085,6 +3138,221 @@ function bindMobileGestures() {
       detailPanel.classList.add('is-open');
     }
   });
+}
+
+function bindSidebarSheetGesture({
+  sidebar,
+  isMobile,
+  getSidebarClosedOffset,
+  applySnapTransition,
+  closeEasing,
+  openEasing,
+  closeVelocity,
+  closeDragRatio,
+  openDragRatio
+}) {
+  const overviewList = document.getElementById('overview-list');
+  const peekBar = document.getElementById('mobile-peek-bar');
+  const DRAG_SLOP = 7;
+  let gesture = null;
+  let suppressClick = false;
+
+  const isSheetOpen = () => document.getElementById('app')?.classList.contains('mobile-sidebar-open');
+  const listScroller = () => overviewList;
+
+  const pointFromEvent = (event) => {
+    if (event.touches && event.touches[0]) return event.touches[0];
+    if (event.changedTouches && event.changedTouches[0]) return event.changedTouches[0];
+    return event;
+  };
+
+  const isHandleTarget = (node) => Boolean(node?.closest('#mobile-sheet-collapse, [data-sheet-handle="sidebar"], #mobile-peek-bar'));
+  const isHeaderTarget = (node) => Boolean(node?.closest('#sidebar-filters-btn, #overview-toggle, .sheet-handle-wrap, #mobile-sheet-collapse'));
+
+  const resetSheetStyle = () => {
+    sidebar.style.transition = '';
+    sidebar.style.transform = '';
+    document.body.style.userSelect = '';
+    if (overviewList) overviewList.style.overflowY = '';
+  };
+
+  const suppressNextClick = () => {
+    suppressClick = true;
+    window.setTimeout(() => {
+      suppressClick = false;
+    }, 420);
+  };
+
+  const finishGesture = (clientY, timeStamp, cancelled) => {
+    if (!gesture) return;
+    const active = gesture;
+    gesture = null;
+    document.body.style.userSelect = '';
+    if (overviewList) overviewList.style.overflowY = '';
+
+    if (!active.locked || cancelled) {
+      if (active.locked) resetSheetStyle();
+      return;
+    }
+
+    suppressNextClick();
+    const elapsed = Math.max(Number(timeStamp || 0) - active.startTime, 1);
+    const distance = clientY - active.startY;
+    const velocity = distance / elapsed;
+    const closedOffset = getSidebarClosedOffset();
+    const endOffset = active.open ? Math.max(0, distance) : Math.max(0, closedOffset + distance);
+    const panelHeight = sidebar.getBoundingClientRect().height || 1;
+
+    if (active.open) {
+      const shouldClose = velocity > closeVelocity || endOffset >= panelHeight * closeDragRatio;
+      applySnapTransition(sidebar, shouldClose ? closeEasing : openEasing);
+      setMobileSidebarOpen(!shouldClose);
+      return;
+    }
+
+    const draggedUp = -distance;
+    const shouldOpen = velocity < -closeVelocity || draggedUp >= window.innerHeight * openDragRatio;
+    applySnapTransition(sidebar, shouldOpen ? openEasing : closeEasing);
+    setMobileSidebarOpen(shouldOpen);
+  };
+
+  const startGesture = (event, target) => {
+    if (!isMobile()) return;
+    const point = pointFromEvent(event);
+    const open = Boolean(isSheetOpen());
+    const fromPeek = Boolean(target?.closest?.('#mobile-peek-bar'));
+    if (!open && !fromPeek && !isHandleTarget(target)) return;
+    if (open) {
+      const rect = sidebar.getBoundingClientRect();
+      if (point.clientY < rect.top - 2 || point.clientY > Math.min(rect.bottom, window.innerHeight) + 2) return;
+    }
+
+    const list = listScroller();
+    const fromList = Boolean(open && list && target?.closest?.('#overview-list'));
+    gesture = {
+      pointerId: event.pointerId ?? 'touch',
+      startX: point.clientX,
+      startY: point.clientY,
+      startTime: Number(event.timeStamp || Date.now()),
+      lastY: point.clientY,
+      lastTime: Number(event.timeStamp || Date.now()),
+      open,
+      fromList,
+      fromHandle: isHandleTarget(target),
+      fromHeader: isHeaderTarget(target),
+      listScrollTop: list ? list.scrollTop : 0,
+      locked: false,
+      startOffset: open ? 0 : getSidebarClosedOffset()
+    };
+  };
+
+  const moveGesture = (event) => {
+    if (!gesture) return;
+    const point = pointFromEvent(event);
+    const dx = point.clientX - gesture.startX;
+    const dy = point.clientY - gesture.startY;
+    gesture.lastY = point.clientY;
+    gesture.lastTime = Number(event.timeStamp || Date.now());
+
+    if (!gesture.locked) {
+      if (Math.abs(dx) < DRAG_SLOP && Math.abs(dy) < DRAG_SLOP) return;
+      if (Math.abs(dx) > Math.abs(dy) + 2) {
+        gesture = null;
+        return;
+      }
+
+      if (gesture.open) {
+        if (gesture.fromList) {
+          const list = listScroller();
+          const scrollTop = list ? list.scrollTop : 0;
+          if (scrollTop > 1 || gesture.listScrollTop > 1) {
+            gesture = null;
+            return;
+          }
+          if (dy < 0) {
+            gesture = null;
+            return;
+          }
+        } else if (!gesture.fromHandle && !gesture.fromHeader && dy < 0) {
+          gesture = null;
+          return;
+        }
+      } else if (dy > 0) {
+        gesture = null;
+        return;
+      }
+
+      gesture.locked = true;
+      sidebar.style.transition = 'none';
+      document.body.style.userSelect = 'none';
+      if (overviewList) overviewList.style.overflowY = 'hidden';
+    }
+
+    if (!gesture.locked) return;
+    if (event.cancelable) event.preventDefault();
+
+    const closedOffset = getSidebarClosedOffset();
+    let nextOffset = gesture.startOffset + dy;
+    if (nextOffset < 0) nextOffset *= 0.35;
+    if (nextOffset > closedOffset) nextOffset = closedOffset;
+    sidebar.style.transform = `translateY(${nextOffset}px)`;
+  };
+
+  const onPointerDown = (event) => {
+    if (!canPrimaryPointer(event)) return;
+    startGesture(event, event.target);
+  };
+
+  const canPrimaryPointer = (event) => event.isPrimary !== false && (event.pointerType === 'touch' || event.pointerType === 'pen' || event.button === 0);
+
+  const onPointerMove = (event) => {
+    if (!gesture || (event.pointerId != null && gesture.pointerId !== 'touch' && event.pointerId !== gesture.pointerId)) return;
+    moveGesture(event);
+  };
+
+  const onPointerUp = (event) => {
+    if (!gesture) return;
+    if (event.pointerId != null && gesture.pointerId !== 'touch' && event.pointerId !== gesture.pointerId) return;
+    const point = pointFromEvent(event);
+    finishGesture(point.clientY, event.timeStamp, event.type === 'pointercancel' || event.type === 'touchcancel');
+  };
+
+  sidebar.addEventListener('pointerdown', onPointerDown);
+  peekBar?.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointermove', onPointerMove, { passive: false });
+  window.addEventListener('pointerup', onPointerUp, { passive: true });
+  window.addEventListener('pointercancel', onPointerUp, { passive: true });
+
+  // iOS Safari can start list scrolling before pointermove locks the sheet.
+  // A non-passive touchmove lets a downward swipe at the top of the list dismiss it.
+  sidebar.addEventListener('touchstart', (event) => {
+    if (gesture) return;
+    if (!event.touches || event.touches.length !== 1) return;
+    startGesture(event, event.target);
+  }, { passive: true });
+  sidebar.addEventListener('touchmove', (event) => {
+    if (!gesture) return;
+    moveGesture(event);
+  }, { passive: false });
+  sidebar.addEventListener('touchend', (event) => {
+    if (!gesture) return;
+    const point = pointFromEvent(event);
+    finishGesture(point.clientY, event.timeStamp, false);
+  }, { passive: true });
+  sidebar.addEventListener('touchcancel', (event) => {
+    if (!gesture) return;
+    const point = pointFromEvent(event);
+    finishGesture(point.clientY, event.timeStamp, true);
+  }, { passive: true });
+
+  const suppressIfDragged = (event) => {
+    if (!suppressClick) return;
+    event.preventDefault();
+    event.stopPropagation();
+    suppressClick = false;
+  };
+  sidebar.addEventListener('click', suppressIfDragged, true);
+  peekBar?.addEventListener('click', suppressIfDragged, true);
 }
 
 function updateMapStyleButtons() {
