@@ -9,7 +9,8 @@
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
-    gtag('config', 'G-BKL7226S0J');
+    // Wrapper page: the inner map records the visit page_view.
+    gtag('config', 'G-BKL7226S0J', { send_page_view: false });
   </script>
   <!-- Vercel Web Analytics (plain HTML; no npm package) -->
   <script>
