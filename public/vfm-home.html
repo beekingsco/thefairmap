@@ -1500,9 +1500,12 @@
       const seconds = Math.floor((distance % 60000) / 1000);
       const range = dates.formatRange(currentWindow.open, currentWindow.close);
 
+      const rangeWithYear = currentWindow.open.year === currentWindow.close.year
+        ? `${range}, ${currentWindow.open.year}`
+        : range;
       countdownTitle.textContent = isOpen
         ? `Open Thu–Sun Only — Never Monday — Until Sunday ${dates.formatLong(currentWindow.close)}`
-        : `Next Market: ${range}, ${currentWindow.open.year}`;
+        : `Next Market: ${rangeWithYear}`;
 
       countdownEls.days.textContent = String(days);
       countdownEls.hours.textContent = String(hours).padStart(2, "0");

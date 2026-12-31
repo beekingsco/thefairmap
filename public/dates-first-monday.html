@@ -748,7 +748,8 @@
       var range = dates.formatRange(current.open, current.close);
       var openNow = now.getTime() >= current.openMs && now.getTime() <= current.closeMs;
       var lead = openNow ? "This market: " : "Next market: ";
-      el.textContent = lead + range + ", " + current.open.year + ". Gates open Thursday, " + dates.formatLong(current.open) + " (America/Chicago). Later markets are the Thursday through Sunday before the first Monday of each month — never on Monday.";
+      var rangeWithYear = current.open.year === current.close.year ? range + ", " + current.open.year : range;
+      el.textContent = lead + rangeWithYear + ". Gates open Thursday, " + dates.formatLong(current.open) + " (America/Chicago). Later markets are the Thursday through Sunday before the first Monday of each month — never on Monday.";
     })();
   </script>
 </body>
