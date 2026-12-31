@@ -3,6 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <!-- Google Analytics 4: async so map rendering is never blocked -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-BKL7226S0J"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-BKL7226S0J');
+  </script>
+  <!-- Vercel Web Analytics (plain HTML; no npm package) -->
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
   <title>First Monday Finder Map</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }

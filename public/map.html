@@ -3,6 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Google Analytics 4: async so map rendering is never blocked -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-BKL7226S0J"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-BKL7226S0J');
+  </script>
+  <!-- Vercel Web Analytics (plain HTML; no npm package) -->
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
   <title>First Monday Finder — TheFairMap</title>
   <meta name="description" content="Interactive 3D vendor map for First Monday Trade Days in Canton, TX. Find vendors, food, amenities and more.">
   <link rel="icon" type="image/png" sizes="192x192" href="/data/icons/fairmap-icon-192.png">
@@ -339,7 +352,7 @@
       } catch(e) {}
     })();
   </script>
-  <script src="/map.js?v=20261031-default-camera"></script>
+  <script src="/map.js?v=20261231-analytics"></script>
   <script>
     const FIRST_MONDAY_SCRATCH_URL = 'https://vfm.buzzonmarketing.com/contest/scratch-win-canton-cash';
     const FIRST_MONDAY_APP_DOWNLOAD_URL = 'https://visitfirstmonday.com/app-download';
@@ -443,12 +456,38 @@
       return rows;
     }
 
+    let productSearchAnalyticsTimer = null;
+    let lastProductSearchTerm = '';
+
+    function trackShopperEvent(eventName, params) {
+      if (typeof gtag !== 'function') return;
+      try {
+        gtag('event', eventName, params || {});
+      } catch (e) {}
+    }
+
+    function scheduleProductSearchAnalytics(query) {
+      if (productSearchAnalyticsTimer) clearTimeout(productSearchAnalyticsTimer);
+      productSearchAnalyticsTimer = setTimeout(() => {
+        productSearchAnalyticsTimer = null;
+        const term = String(query || '').trim().slice(0, 100);
+        if (!term) {
+          lastProductSearchTerm = '';
+          return;
+        }
+        if (term === lastProductSearchTerm) return;
+        lastProductSearchTerm = term;
+        trackShopperEvent('search', { search_term: term });
+      }, 500);
+    }
+
     function renderProductSearchResults() {
       const input = document.getElementById('product-search-input');
       const wrap = document.getElementById('product-results');
       const count = document.getElementById('product-results-count');
       if (!wrap || !count) return;
       const query = String(input?.value || '').trim();
+      scheduleProductSearchAnalytics(query);
       const results = buildProductResults(query);
       const counts = getProductSearchCounts();
       const totalProducts = counts.product + counts.food;
@@ -541,6 +580,7 @@
           const nextType = button.dataset.productType === 'food' ? 'food' : 'product';
           if (nextType === activeProductSearchType) return;
           activeProductSearchType = nextType;
+          trackShopperEvent('filter_change', { filter_name: 'product_type', filter_value: nextType });
           renderProductSearchResults();
         });
       });
