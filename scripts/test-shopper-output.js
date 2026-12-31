@@ -44,7 +44,7 @@ const finder = fs.readFileSync(path.join(publicDir, 'first-monday-finder.html'),
 assert.ok(finder.includes('First Monday Finder'));
 assert.ok(finder.includes('/embed.html'));
 assert.ok(finder.includes('G-BKL7226S0J'), 'finder page must load GA4');
-assert.ok(finder.includes('send_page_view: false'), 'finder wrapper must not double-count the map page view');
+assert.ok(finder.includes('send_page_view: finderIsDesktop'), 'mobile finder wrapper must not double-count the map page view');
 assert.ok(finder.includes('/_vercel/insights/script.js'), 'finder page must load Vercel Web Analytics');
 
 const embed = fs.readFileSync(path.join(publicDir, 'embed.html'), 'utf8');

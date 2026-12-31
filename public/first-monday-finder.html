@@ -9,8 +9,9 @@
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
-    // Wrapper page: the inner map records the visit page_view.
-    gtag('config', 'G-BKL7226S0J', { send_page_view: false });
+    // Mobile finder iframes the map, which records the visit. Desktop finder is a standalone page.
+    var finderIsDesktop = window.matchMedia('(min-width: 771px)').matches;
+    gtag('config', 'G-BKL7226S0J', { send_page_view: finderIsDesktop });
   </script>
   <!-- Vercel Web Analytics (plain HTML; no npm package) -->
   <script>
