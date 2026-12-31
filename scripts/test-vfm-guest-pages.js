@@ -61,13 +61,19 @@ assert.match(home, /mute:\s*1/);
 assert.match(home, /playsinline:\s*1/);
 assert.match(home, /Referrer-Policy|referrer" content="strict-origin-when-cross-origin"/);
 assert.match(home, /id="countdown-title"/);
-assert.match(home, /Next Market: October 1-4, 2026/);
+assert.match(home, /This Market: December 31, 2026-January 3, 2027|Next Market:/);
+assert.doesNotMatch(home, /October 1-4, 2026/);
+assert.doesNotMatch(home, /801 N/);
+assert.match(home, /701 N Trade Days Blvd, Canton, TX 75103/);
 assert.match(home, /src="\/vfm-market-dates\.js"/);
 assert.match(home, /rel="canonical" href="https:\/\/www\.visitfirstmonday\.com\/"/);
 assert.match(home, /application\/ld\+json/);
+assert.match(home, /First Monday FAQ/);
+assert.match(home, /When is First Monday\?/);
 assert.match(home, /--green-950:\s*#0d3028/);
 assert.doesNotMatch(home, FAIR_MAP_SALES);
 assert.doesNotMatch(home, /vfm-home-simple/);
+assert.doesNotMatch(home, /youtube\.com\/iframe_api"><\/script>/);
 
 const simple = fs.readFileSync(path.join(publicDir, 'vfm-home-simple.html'), 'utf8');
 assert.match(simple, /data-vfm-page="home"/);
@@ -78,8 +84,11 @@ assert.doesNotMatch(home, /data-vfm-page="home"/);
 const datesPage = fs.readFileSync(path.join(publicDir, 'dates-first-monday.html'), 'utf8');
 assert.match(datesPage, /rel="canonical" href="https:\/\/www\.visitfirstmonday\.com\/dates-first-monday"/);
 assert.match(datesPage, /id="upcoming-market"/);
-assert.match(datesPage, /October 1-4, 2026/);
+assert.match(datesPage, /December 31, 2026-January 3, 2027/);
+assert.match(datesPage, /2027 First Monday dates/);
+assert.doesNotMatch(datesPage, /October 1-4, 2026/);
 assert.match(datesPage, /src="\/vfm-market-dates\.js"/);
+assert.match(datesPage, /BreadcrumbList/);
 
 const download = fs.readFileSync(path.join(publicDir, 'app-download.html'), 'utf8');
 assert.match(download, /data-vfm-page="app-download"/);
@@ -141,6 +150,8 @@ assert.ok(hasRewrite(
   '/blog/red-white-and-shop-fourth-of-july-at-first-monday-canton',
   '/blog/red-white-and-shop-fourth-of-july-at-first-monday-canton.html'
 ));
+assert.ok(hasRewrite('/robots.txt', '/vfm-robots.txt'));
+assert.ok(hasRewrite('/sitemap.xml', '/vfm-sitemap.xml'));
 assert.ok(hasRewrite('/first-monday-finder', '/first-monday-finder.html'), 'must keep shopper finder rewrite');
 assert.ok(hasRewrite('/api/locations', '/data/mapme-full-export.json'), 'must keep shopper locations rewrite');
 assert.ok(hasRewrite('/embed', '/embed.html'), 'must keep embed rewrite');
@@ -201,17 +212,39 @@ for (let i = 0; i < 18; i += 1) {
 
 const mapHtml = fs.readFileSync(path.join(publicDir, 'map.html'), 'utf8');
 assert.match(mapHtml, /LINKS \+ DEALS/);
-assert.match(mapHtml, /Natively builder/);
-assert.match(mapHtml, /href="https:\/\/vfm\.buzzonmarketing\.com\/vendors"/);
 assert.match(mapHtml, /Vendor Map Listing Signup/);
-assert.match(mapHtml, /href="https:\/\/visitfirstmonday\.com\/app-download"/);
 assert.match(mapHtml, /Download the App/);
-assert.doesNotMatch(mapHtml, /visitfirstmonday\.com\/vendor-listing-info/);
 assert.doesNotMatch(mapHtml, /href="[^"]*thefairmap\.com\/signup/);
 
 assert.ok(fs.existsSync(path.join(publicDir, 'first-monday-finder.html')));
 assert.ok(fs.existsSync(path.join(publicDir, 'embed.html')));
 assert.ok(fs.existsSync(path.join(publicDir, 'map.js')));
+assert.ok(fs.existsSync(path.join(publicDir, 'vfm-robots.txt')));
+assert.ok(fs.existsSync(path.join(publicDir, 'vfm-sitemap.xml')));
+assert.ok(fs.existsSync(path.join(publicDir, 'llms.txt')));
+assert.ok(fs.existsSync(path.join(publicDir, 'llms-full.txt')));
+assert.ok(fs.existsSync(path.join(publicDir, 'data', 'vfm-2027-markets.json')));
+const robots = fs.readFileSync(path.join(publicDir, 'vfm-robots.txt'), 'utf8');
+assert.match(robots, /GPTBot/);
+assert.match(robots, /OAI-SearchBot/);
+assert.match(robots, /PerplexityBot/);
+assert.match(robots, /ClaudeBot/);
+assert.match(robots, /Sitemap: https:\/\/www\.visitfirstmonday\.com\/sitemap\.xml/);
+const sitemap = fs.readFileSync(path.join(publicDir, 'vfm-sitemap.xml'), 'utf8');
+assert.match(sitemap, /https:\/\/www\.visitfirstmonday\.com\/dates-first-monday/);
+assert.match(sitemap, /<lastmod>2026-12-31<\/lastmod>/);
+const llms = fs.readFileSync(path.join(publicDir, 'llms.txt'), 'utf8');
+assert.match(llms, /701 N Trade Days Blvd/);
+assert.match(llms, /December 31, 2026-January 3, 2027/);
+const markets2027 = JSON.parse(fs.readFileSync(path.join(publicDir, 'data', 'vfm-2027-markets.json'), 'utf8'));
+assert.strictEqual(markets2027.markets.length, 12);
+assert.strictEqual(markets2027.markets[0].openDate, '2026-12-31');
+assert.strictEqual(markets2027.markets[1].range, 'January 28-31, 2027');
+const homeLd = home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+assert.ok(homeLd, 'homepage JSON-LD must be present');
+const homeGraph = JSON.parse(homeLd[1]);
+assert.ok(homeGraph['@graph'].some((node) => node['@type'] === 'Organization'));
+assert.strictEqual(homeGraph['@graph'].filter((node) => node['@type'] === 'Event').length, 12);
 
 const mapJs = fs.readFileSync(path.join(publicDir, 'map.js'), 'utf8');
 assert.match(

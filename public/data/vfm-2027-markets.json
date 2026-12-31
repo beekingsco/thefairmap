@@ -1,0 +1,103 @@
+{
+  "source": "Thursday through Sunday before the first Monday of each month. Never on Monday. Gates open Thursday 8:00 and close Sunday 16:00 America/Chicago.",
+  "generatedFrom": "public/vfm-market-dates.js",
+  "year": 2027,
+  "markets": [
+    {
+      "id": "2027-01",
+      "firstMonday": "2027-01-04",
+      "openDate": "2026-12-31",
+      "closeDate": "2027-01-03",
+      "range": "December 31, 2026-January 3, 2027",
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": "2027-02",
+      "firstMonday": "2027-02-01",
+      "openDate": "2027-01-28",
+      "closeDate": "2027-01-31",
+      "range": "January 28-31, 2027",
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": "2027-03",
+      "firstMonday": "2027-03-01",
+      "openDate": "2027-02-25",
+      "closeDate": "2027-02-28",
+      "range": "February 25-28, 2027",
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": "2027-04",
+      "firstMonday": "2027-04-05",
+      "openDate": "2027-04-01",
+      "closeDate": "2027-04-04",
+      "range": "April 1-4, 2027",
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": "2027-05",
+      "firstMonday": "2027-05-03",
+      "openDate": "2027-04-29",
+      "closeDate": "2027-05-02",
+      "range": "April 29-May 2, 2027",
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": "2027-06",
+      "firstMonday": "2027-06-07",
+      "openDate": "2027-06-03",
+      "closeDate": "2027-06-06",
+      "range": "June 3-6, 2027",
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": "2027-07",
+      "firstMonday": "2027-07-05",
+      "openDate": "2027-07-01",
+      "closeDate": "2027-07-04",
+      "range": "July 1-4, 2027",
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": "2027-08",
+      "firstMonday": "2027-08-02",
+      "openDate": "2027-07-29",
+      "closeDate": "2027-08-01",
+      "range": "July 29-August 1, 2027",
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": "2027-09",
+      "firstMonday": "2027-09-06",
+      "openDate": "2027-09-02",
+      "closeDate": "2027-09-05",
+      "range": "September 2-5, 2027",
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": "2027-10",
+      "firstMonday": "2027-10-04",
+      "openDate": "2027-09-30",
+      "closeDate": "2027-10-03",
+      "range": "September 30-October 3, 2027",
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": "2027-11",
+      "firstMonday": "2027-11-01",
+      "openDate": "2027-10-28",
+      "closeDate": "2027-10-31",
+      "range": "October 28-31, 2027",
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": "2027-12",
+      "firstMonday": "2027-12-06",
+      "openDate": "2027-12-02",
+      "closeDate": "2027-12-05",
+      "range": "December 2-5, 2027",
+      "timezone": "America/Chicago"
+    }
+  ]
+}

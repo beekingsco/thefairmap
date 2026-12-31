@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /platform
+Disallow: /analytics
+Disallow: /signup
+
+Sitemap: https://thefairmap.com/sitemap.xml
