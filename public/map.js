@@ -1,6 +1,59 @@
 let map;
 let geolocateControl;
 
+// ── Visitor analytics (GA4). Guarded so a blocked gtag never breaks the map. ──
+let lastTrackedSearchTerm = '';
+let lastVendorViewId = '';
+let searchAnalyticsTimer = null;
+
+function trackMapEvent(eventName, params) {
+  if (typeof gtag !== 'function') return;
+  try {
+    gtag('event', eventName, params || {});
+  } catch (e) {}
+}
+
+function clipAnalyticsValue(value, maxLen = 100) {
+  return String(value || '').trim().slice(0, maxLen);
+}
+
+function vendorAnalyticsParams(location) {
+  return {
+    vendor_name: clipAnalyticsValue(location?.name),
+    vendor_id: clipAnalyticsValue(location?.id, 80),
+    booth: clipAnalyticsValue(location?.address || location?.booth || location?.space, 80)
+  };
+}
+
+function scheduleSearchAnalytics() {
+  if (searchAnalyticsTimer) clearTimeout(searchAnalyticsTimer);
+  searchAnalyticsTimer = setTimeout(() => {
+    searchAnalyticsTimer = null;
+    const term = clipAnalyticsValue(typeof getActiveSearchQuery === 'function' ? getActiveSearchQuery() : '');
+    if (!term) {
+      lastTrackedSearchTerm = '';
+      return;
+    }
+    if (term === lastTrackedSearchTerm) return;
+    lastTrackedSearchTerm = term;
+    trackMapEvent('search', { search_term: term });
+  }, 500);
+}
+
+function bindDetailAnalytics() {
+  const content = document.getElementById('detail-content');
+  if (!content || content.dataset.analyticsBound === '1') return;
+  content.addEventListener('click', (event) => {
+    const link = event.target.closest('[data-analytics-event]');
+    if (!link) return;
+    const eventName = link.getAttribute('data-analytics-event');
+    const vendorName = clipAnalyticsValue(link.getAttribute('data-vendor-name'));
+    if (!eventName) return;
+    trackMapEvent(eventName, vendorName ? { vendor_name: vendorName } : {});
+  });
+  content.dataset.analyticsBound = '1';
+}
+
 // ── Favorites (localStorage) ──────────────────────────────────────────
 const FAVORITES_KEY = 'thefairmap_favorites';
 const GUEST_PROFILE_KEY = 'fmGuestProfile';
@@ -526,6 +579,7 @@ function clearActiveRoute(refreshDetail = false) {
 async function routeToLocation(locationId) {
   const location = appState.locations.find((loc) => String(loc.id) === String(locationId));
   if (!location || !map) return;
+  trackMapEvent('walking_path', { vendor_name: clipAnalyticsValue(location.name) });
 
   let origin;
   let originLabel = 'your location';
@@ -1042,6 +1096,7 @@ async function init() {
   map.addControl(geolocateControl, 'top-right');
   geolocateControl.on('geolocate', (event) => {
     const { longitude, latitude, accuracy } = event.coords || {};
+    trackMapEvent('locate_me');
     showLocationAccuracy(Number(longitude), Number(latitude), Number(accuracy));
     if (Number(accuracy) > 25) showLocationStatus(`GPS accuracy is about ${Math.round(accuracy)}m — tap ◎ to improve.`);
   });
@@ -1643,10 +1698,12 @@ function bindUi() {
 
   document.getElementById('select-all-btn')?.addEventListener('click', () => {
     appState.categories.forEach((cat) => appState.activeCategories.add(cat.id));
+    trackMapEvent('filter_change', { filter_name: 'category', filter_value: 'all' });
     applyFilters();
   });
   document.getElementById('deselect-all-btn')?.addEventListener('click', () => {
     appState.activeCategories.clear();
+    trackMapEvent('filter_change', { filter_name: 'category', filter_value: 'none' });
     applyFilters();
   });
 
@@ -1661,9 +1718,21 @@ function bindUi() {
   document.getElementById('mobile-categories-btn').addEventListener('click', toggleSidebar);
   document.getElementById('mobile-peek-bar')?.addEventListener('click', () => setMobileSidebarOpen(true));
   document.getElementById('mobile-sheet-collapse')?.addEventListener('click', () => setMobileSidebarOpen(false));
-  document.getElementById('style-venue-btn').addEventListener('click', () => setMapStyle('venue'));
-  document.getElementById('style-satellite-btn').addEventListener('click', () => setMapStyle('satellite'));
-  document.getElementById('venue-overlay-toggle')?.addEventListener('click', toggleVenueOverlay);
+  document.getElementById('style-venue-btn').addEventListener('click', () => {
+    trackMapEvent('filter_change', { filter_name: 'map_style', filter_value: 'venue' });
+    setMapStyle('venue');
+  });
+  document.getElementById('style-satellite-btn').addEventListener('click', () => {
+    trackMapEvent('filter_change', { filter_name: 'map_style', filter_value: 'satellite' });
+    setMapStyle('satellite');
+  });
+  document.getElementById('venue-overlay-toggle')?.addEventListener('click', () => {
+    const btn = document.getElementById('venue-overlay-toggle');
+    const nextValue = btn?.classList.contains('is-active') ? 'off' : 'on';
+    trackMapEvent('filter_change', { filter_name: 'booths', filter_value: nextValue });
+    toggleVenueOverlay();
+  });
+  bindDetailAnalytics();
   document.getElementById('mobile-scrim').addEventListener('click', closeMobileSidebar);
   document.getElementById('detail-scrim').addEventListener('click', closeDetailPanel);
   document.getElementById('detail-close').addEventListener('click', closeDetailPanel);
@@ -2264,6 +2333,7 @@ function applyFilters() {
   renderSearchResults(query);
   maybeFitMapToSearchResults(query);
   renderBottomPanel();
+  scheduleSearchAnalytics();
   console.log('[filters] applyFilters:computed', {
     query,
     filtered: appState.filteredLocations.length,
@@ -2290,6 +2360,10 @@ function renderCategoryCard({ category, query, visibleCounts }) {
   row.addEventListener('click', () => {
     appState.sidebarView = 'locations';
     appState.selectedCategoryId = category.id;
+    trackMapEvent('filter_change', {
+      filter_name: 'category',
+      filter_value: clipAnalyticsValue(category.name, 80)
+    });
     renderOverview(query);
   });
 
@@ -2500,6 +2574,11 @@ function openLocation(location, fly) {
   updateUrlHash(location.id);
   syncSelectedLayer();
 
+  if (String(location.id) !== lastVendorViewId) {
+    lastVendorViewId = String(location.id);
+    trackMapEvent('vendor_view', vendorAnalyticsParams(location));
+  }
+
   renderDetail(location);
 
   if (fly) {
@@ -2590,7 +2669,7 @@ function renderDetail(location) {
   let linksHtml = '';
   const linkBtns = [];
   if (location.website) {
-    linkBtns.push(`<a class="detail-btn secondary" href="${escapeAttr(location.website)}" target="_blank" rel="noopener noreferrer">🌐 Website</a>`);
+    linkBtns.push(`<a class="detail-btn secondary" href="${escapeAttr(location.website)}" target="_blank" rel="noopener noreferrer" data-analytics-event="website" data-vendor-name="${escapeAttr(location.name)}">🌐 Website</a>`);
   }
   if (location.socialLinks) {
     const nets = { facebook: '📘 Facebook', instagram: '📸 Instagram', twitter: '𝕏 X/Twitter', tiktok: '🎵 TikTok' };
@@ -2667,7 +2746,7 @@ function renderDetail(location) {
           Clear Route
         </button>
       ` : `
-        <a class="detail-btn" href="${directionsUrl}" target="_blank" rel="noreferrer noopener">
+        <a class="detail-btn" href="${directionsUrl}" target="_blank" rel="noreferrer noopener" data-analytics-event="open_in_google_maps" data-vendor-name="${escapeAttr(location.name)}">
           Open in Google
         </a>
       `}
@@ -2736,6 +2815,7 @@ function closeDetailPanel() {
   const scrim = document.getElementById('detail-scrim');
   const app = document.getElementById('app');
   if (!panel || panel.hidden || appState.detailClosing) return;
+  lastVendorViewId = '';
   appState.popupPinned = false;
   removeAnchorPopup();
   updateUrlHash(null);
@@ -3576,6 +3656,7 @@ function printMap() {
 }
 
 async function shareLocation(locId, name, lat, lng) {
+  trackMapEvent('share', { vendor_name: clipAnalyticsValue(name) });
   const shareUrl = `${window.location.origin}/location/${encodeURIComponent(locId)}`;
   const shareData = {
     title: `${name} — TheFairMap`,

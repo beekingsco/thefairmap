@@ -3,6 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <!-- Google Analytics 4: async so map rendering is never blocked -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-BKL7226S0J"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    // Mobile finder iframes the map, which records the visit. Desktop finder is a standalone page.
+    var finderIsDesktop = window.matchMedia('(min-width: 771px)').matches;
+    gtag('config', 'G-BKL7226S0J', { send_page_view: finderIsDesktop });
+  </script>
+  <!-- Vercel Web Analytics (plain HTML; no npm package) -->
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
   <title>First Monday Finder</title>
   <meta name="description" content="Open the First Monday Finder map for Canton, Texas. Search vendors, food, restrooms, ATMs, and event locations.">
   <meta name="theme-color" content="#16543a">

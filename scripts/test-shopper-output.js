@@ -43,9 +43,15 @@ for (const rel of requiredFiles) {
 const finder = fs.readFileSync(path.join(publicDir, 'first-monday-finder.html'), 'utf8');
 assert.ok(finder.includes('First Monday Finder'));
 assert.ok(finder.includes('/embed.html'));
+assert.ok(finder.includes('G-BKL7226S0J'), 'finder page must load GA4');
+assert.ok(finder.includes('send_page_view: finderIsDesktop'), 'mobile finder wrapper must not double-count the map page view');
+assert.ok(finder.includes('/_vercel/insights/script.js'), 'finder page must load Vercel Web Analytics');
 
 const embed = fs.readFileSync(path.join(publicDir, 'embed.html'), 'utf8');
 assert.ok(embed.includes('/map.html'), 'embed.html must hand off to the shopper map SPA');
+assert.ok(embed.includes('G-BKL7226S0J'), 'embed page must load GA4');
+assert.ok(embed.includes('send_page_view: false'), 'embed wrapper must not double-count the map page view');
+assert.ok(embed.includes('/_vercel/insights/script.js'), 'embed page must load Vercel Web Analytics');
 
 const data = JSON.parse(fs.readFileSync(path.join(publicDir, 'data', 'mapme-full-export.json'), 'utf8'));
 assert.ok(Array.isArray(data.locations));
@@ -176,13 +182,26 @@ for (const name of ['Historic Main Gate', 'East Gate', 'North Gate', 'Arbors Ent
 
 const mapHtml = fs.readFileSync(path.join(publicDir, 'map.html'), 'utf8');
 assert.ok(
-  mapHtml.includes('/map.js?v=20261031-default-camera'),
-  'map.html must cache-bust map.js after the default camera change'
+  mapHtml.includes('/map.js?v=20261231-analytics'),
+  'map.html must cache-bust map.js after the analytics change'
 );
 assert.ok(
-  !mapHtml.includes('/map.js?v=20260527-product-search-fix'),
-  'default-camera cache-bust must replace the previous map.js tag'
+  !mapHtml.includes('/map.js?v=20261031-default-camera'),
+  'analytics cache-bust must replace the previous map.js tag'
 );
+assert.ok(
+  mapHtml.includes('https://www.googletagmanager.com/gtag/js?id=G-BKL7226S0J'),
+  'map.html must load the GA4 gtag snippet'
+);
+assert.ok(
+  mapHtml.includes('/_vercel/insights/script.js'),
+  'map.html must load Vercel Web Analytics'
+);
+assert.match(mapJs, /typeof gtag !== 'function'/, 'custom GA events must no-op when gtag is blocked');
+assert.match(mapJs, /trackMapEvent\('vendor_view'/, 'vendor detail opens must emit vendor_view');
+assert.match(mapJs, /trackMapEvent\('search'/, 'search results must emit search');
+assert.match(mapJs, /trackMapEvent\('walking_path'/, 'walking path requests must emit walking_path');
+assert.match(mapJs, /trackMapEvent\('locate_me'/, 'locate-me must emit locate_me');
 assert.match(mapJs, /const DEFAULT_CENTER = \[-95\.86090, 32\.56191\]/, 'shopper default center must frame the east grounds');
 assert.match(mapJs, /const DEFAULT_ZOOM = 15\.9/, 'shopper default zoom must match the mobile east-grounds frame');
 assert.match(mapJs, /center: DEFAULT_CENTER,\s*\n\s*zoom: DEFAULT_ZOOM/, 'initial camera must use the fixed center and zoom');
