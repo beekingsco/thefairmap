@@ -1,0 +1,100 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /vendor-login
+Disallow: /vendors/
+Disallow: /platform
+Disallow: /analytics
+Disallow: /signup
+
+User-agent: Googlebot
+Allow: /
+Disallow: /admin
+Disallow: /vendor-login
+Disallow: /vendors/
+Disallow: /platform
+Disallow: /analytics
+Disallow: /signup
+
+User-agent: Bingbot
+Allow: /
+Disallow: /admin
+Disallow: /vendor-login
+Disallow: /vendors/
+Disallow: /platform
+Disallow: /analytics
+Disallow: /signup
+
+User-agent: GPTBot
+Allow: /
+Disallow: /admin
+Disallow: /vendor-login
+Disallow: /vendors/
+Disallow: /platform
+Disallow: /analytics
+Disallow: /signup
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /vendor-login
+Disallow: /vendors/
+Disallow: /platform
+Disallow: /analytics
+Disallow: /signup
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin
+Disallow: /vendor-login
+Disallow: /vendors/
+Disallow: /platform
+Disallow: /analytics
+Disallow: /signup
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin
+Disallow: /vendor-login
+Disallow: /vendors/
+Disallow: /platform
+Disallow: /analytics
+Disallow: /signup
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin
+Disallow: /vendor-login
+Disallow: /vendors/
+Disallow: /platform
+Disallow: /analytics
+Disallow: /signup
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /vendor-login
+Disallow: /vendors/
+Disallow: /platform
+Disallow: /analytics
+Disallow: /signup
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin
+Disallow: /vendor-login
+Disallow: /vendors/
+Disallow: /platform
+Disallow: /analytics
+Disallow: /signup
+
+User-agent: Applebot
+Allow: /
+Disallow: /admin
+Disallow: /vendor-login
+Disallow: /vendors/
+Disallow: /platform
+Disallow: /analytics
+Disallow: /signup
+
+Sitemap: https://www.visitfirstmonday.com/sitemap.xml

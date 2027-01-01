@@ -1,13 +1,19 @@
 {
   "framework": null,
   "installCommand": "echo skip-install",
-  "buildCommand": "node scripts/prepare-vercel-shopper.js",
+  "buildCommand": "node scripts/prepare-vercel-shopper.js && node scripts/apply-vfm-seo.js",
   "outputDirectory": "public",
   "redirects": [
     { "source": "/vendor-listing-info", "destination": "https://vfm.buzzonmarketing.com/vendors", "permanent": false },
     { "source": "/vendor-listing-info/", "destination": "https://vfm.buzzonmarketing.com/vendors", "permanent": false }
   ],
   "rewrites": [
+    { "source": "/robots.txt", "has": [{ "type": "host", "value": "thefairmap.com" }], "destination": "/fairmap-robots.txt" },
+    { "source": "/robots.txt", "has": [{ "type": "host", "value": "www.thefairmap.com" }], "destination": "/fairmap-robots.txt" },
+    { "source": "/sitemap.xml", "has": [{ "type": "host", "value": "thefairmap.com" }], "destination": "/fairmap-sitemap.xml" },
+    { "source": "/sitemap.xml", "has": [{ "type": "host", "value": "www.thefairmap.com" }], "destination": "/fairmap-sitemap.xml" },
+    { "source": "/robots.txt", "destination": "/vfm-robots.txt" },
+    { "source": "/sitemap.xml", "destination": "/vfm-sitemap.xml" },
     { "source": "/", "has": [{ "type": "host", "value": "www.visitfirstmonday.com" }], "destination": "/vfm-home.html" },
     { "source": "/", "has": [{ "type": "host", "value": "visitfirstmonday.com" }], "destination": "/vfm-home.html" },
     { "source": "/index.html", "has": [{ "type": "host", "value": "www.visitfirstmonday.com" }], "destination": "/vfm-home.html" },
@@ -82,6 +88,12 @@
       "headers": [
         { "key": "Content-Type", "value": "application/json; charset=utf-8" },
         { "key": "Cache-Control", "value": "public, max-age=60, stale-while-revalidate=300" }
+      ]
+    },
+    {
+      "source": "/(robots.txt|sitemap.xml|llms.txt|llms-full.txt|vfm-robots.txt|vfm-sitemap.xml|fairmap-robots.txt|fairmap-sitemap.xml)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=300" }
       ]
     }
   ]
